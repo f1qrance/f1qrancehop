@@ -5764,9 +5764,17 @@ do
 
 		connections:Add("collectibles", workspace.Collectibles.ChildAdded:Connect(function(n)
 			local u = n.FrontDecal.Texture
+			local rareId = string.match(u, "%d+")
+			local isRare = state.rares[rareId] or state.rares.Sticker and n:FindFirstChild("Spots") or nil
 
-			if cfg.detected.fastraretween and not state.stop and not state.fasttween and not state.stopfasttween and (state.rares[string.match(u, "%d+")] or state.rares.Sticker and n:FindFirstChild("Spots")) then
+			if cfg.detected.fastraretween and not state.stop and not state.fasttween and not state.stopfasttween and isRare then
 				v69(n.Position)
+			elseif isRare then
+				-- A rare token we did not fly to: say exactly which guard blocked it.
+				local reason = not cfg.detected.fastraretween and "switch OFF" or state.stop and "Stop Everything ON" or state.fasttween and "another tween running" or state.stopfasttween and "temporarily paused" or "unknown"
+
+				logger.warn("Rare tween skipped (" .. reason .. "):", u)
+				tracked.tokens[n] = true
 			elseif u == "rbxassetid://1629547638" then
 				tracked.tokenlink[n] = true
 			else
@@ -5785,6 +5793,8 @@ do
 			tracked.tokenlink[n] = nil
 			tracked.tokens[n] = nil
 		end))
+	else
+		logger.warn("workspace.Collectibles missing at load - rare tween will not run")
 	end
 
 	local slotIcons = {
@@ -64726,6 +64736,7 @@ local Home = controls.home.AddFolder("Home")
 end
 
 logger.log("Started")
+logger.log("Rare tween config:", cfg.detected.fastraretween and "ON" or "OFF")
 
 if not isfolder("atlas") then
 	makefolder("atlas")
@@ -69129,6 +69140,8 @@ Are you sure you want to enable it?]])
 						now2 = os.clock()
 						fastRareSwitch.Set(false)
 						ui.Notify("Fast Tween To Rares", "This feature is detected and can get you reset.\nAre you sure you want to enable it?")
+					elseif n then
+						logger.log("Fast Tween To Rares: ON")
 					end
 				end, "detected", "fastraretween")
 
@@ -69166,10 +69179,17 @@ Are you sure you want to enable it?]])
 
 				detectedFolder.AddDropdown("Rares List", eggIconIds, true, function(selectedRares)
 					local rares = state.rares
+					local count = 0
 
 					for k, iconId in pairs(eggIconIds) do
 						rares[iconId] = selectedRares[k] and true or nil
+
+						if rares[iconId] then
+							count += 1
+						end
 					end
+
+					logger.log("Rares selected:", count)
 				end, "detected", "rares", { Multiple = true })
 
 				detectedFolder.Toggle(true, true)
