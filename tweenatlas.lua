@@ -5555,7 +5555,7 @@ do
 
 	updateAvailableFields = function(forceUpdate)
 		local autoquest = cfg.autoquest
-		local bees = state.bees
+		local bees = state.bees or 0
 		local rbc = cfg.rbc
 
 		for _, fieldName in ipairs({ "Blue Flower Field", "Clover Field", "Dandelion Field", "Sunflower Field", "Mushroom Field" }) do
@@ -43025,9 +43025,17 @@ do
 			return
 		end
 
+		local attemptUntil = os.clock() + 15
+
 		while not localPlayer:FindFirstChild("Honeycomb") and cfg do
 			if not RunService.Heartbeat:Wait() then
 				break
+			end
+
+			-- Only try to walk into a hive for a limited time; after that just
+			-- wait passively so we never fight other scripts for movement.
+			if os.clock() >= attemptUntil then
+				continue
 			end
 
 			if not _G.hive then
@@ -64889,10 +64897,15 @@ do
 			end
 
 			_G.loading = nil
-			claimHive()
-			if not cfg then
-				return
-			end
+			-- Claiming the hive walks the character and may never finish, so it
+			-- must not block building the menu.
+			task.spawn(function()
+				claimHive()
+
+				if cfg then
+					updateAvailableFields(true)
+				end
+			end)
 			updateAvailableFields()
 			local patternFolder, faceFolder, Puffshrooms, followFolder, Badges
 
