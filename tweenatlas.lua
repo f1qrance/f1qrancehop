@@ -65069,6 +65069,7 @@ which bees and get all 3 targets if
 
 				combinedIconIds["Link"] = "1629547638"
 				combinedIconIds["Smiley"] = "5877939956"
+				combinedIconIds["Tickets"] = "1674871631"
 
 				farmFolder.AddDropdown("Priority Tokens", combinedIconIds, true, function(n)
 					for G, u in pairs(buffIconIds) do
@@ -65077,6 +65078,8 @@ which bees and get all 3 targets if
 
 					tokenPriority.autofarm["1629547638"] = n["Link"] and true or nil
 					tokenPriority.autofarm["5877939956"] = n["Smiley"] and true or nil
+					tokenPriority.autofarm["1674871631"] = n["Tickets"] and true or nil
+					tokenPriority.sprout["1674871631"] = n["Tickets"] and true or nil
 
 					for P, G in pairs(treatIconIds) do
 						if P == "Neonberry" or P == "Bitterberry" then
@@ -69071,6 +69074,7 @@ Are you sure you want to enable it?]])
 					Glitter = "2542899798",
 					Glue = "2504978518",
 					Oil = "2545746569",
+					Tickets = "1674871631",
 				}
 
 				detectedFolder.AddDropdown("Rares List", eggIconIds, true, function(selectedRares)
