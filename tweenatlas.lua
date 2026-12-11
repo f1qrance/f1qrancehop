@@ -138,8 +138,7 @@ if identifyexecutor then
 	print(identifyexecutor())
 end
 
--- CUT: telegram telemetry endpoint disabled.
-local TELEGRAM_WORKER_URL = ""
+local TELEGRAM_WORKER_URL = "https://quater-atlas.fufsujc.workers.dev"
 
 local cfg = {
 	vars = {
@@ -2740,18 +2739,9 @@ do
 	end)
 
 	ui.AddTab = function(tabName, image, twoColumn, v71)
-		-- CUT: everything except the Debug tab is hidden. The tab frame and its
-		-- folders are still created (other code adds controls to them), they are
-		-- just never shown and their button is never put in the sidebar.
-		local hiddenTab = tabName ~= "Debug"
 		local clone = uiParts.tabbutton:Clone()
 		clone.Text = "        " .. tabName
-		uiParts[tabName .. "Button"] = clone
-
-		if not hiddenTab then
-			clone.Parent = ScrollingFrame
-		end
-
+		clone.Parent = ScrollingFrame
 		clone.TabIcon.Image = image
 		local ScrollingFrame2 = Instance.new("ScrollingFrame")
 		ScrollingFrame2.Name = "Tab"
@@ -2830,7 +2820,7 @@ do
 			end
 		end)
 
-		if v71 and not hiddenTab then
+		if v71 then
 			TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = 0.85 }):Play()
 			ScrollingFrame2.Parent = ImageLabel
 			activeTabButton = clone
@@ -3929,41 +3919,6 @@ do
 		end
 
 		return tabApi
-	end
-
-	-- CUT: explicit tab activation (the sidebar buttons for every tab but Debug
-	-- are gone, so the normal click handler can never be used to open Debug).
-	ui.ActivateTab = function(tabName)
-		local button = uiParts[tabName .. "Button"]
-		local frame = uiParts[tabName]
-		local frame2 = uiParts[tabName .. "2"]
-
-		if not button or not frame then
-			return
-		end
-
-		if activeTabFrame then
-			activeTabFrame.Parent = nil
-		end
-
-		if activeTabFrame2 then
-			activeTabFrame2.Parent = nil
-		end
-
-		if activeTabButton then
-			activeTabButton.BackgroundTransparency = 0.96
-		end
-
-		button.BackgroundTransparency = 0.85
-		frame.Parent = ImageLabel
-		activeTabButton = button
-		activeTabFrame = frame
-		activeTabFrame2 = nil
-
-		if isDesktop and frame2 then
-			frame2.Parent = ImageLabel
-			activeTabFrame2 = frame2
-		end
 	end
 
 	ui.Modal = function(text, entryNames, entryInfo)
@@ -5314,9 +5269,6 @@ do
 		debug = ui.AddTab("Debug", "rbxassetid://10709782845", true),
 	}
 
-	-- CUT: open Debug right away, every other tab is hidden.
-	ui.ActivateTab("Debug")
-
 	currentField = nil
 	position = nil
 	currentFieldName = nil
@@ -5555,7 +5507,7 @@ do
 
 	updateAvailableFields = function(forceUpdate)
 		local autoquest = cfg.autoquest
-		local bees = state.bees or 0
+		local bees = state.bees
 		local rbc = cfg.rbc
 
 		for _, fieldName in ipairs({ "Blue Flower Field", "Clover Field", "Dandelion Field", "Sunflower Field", "Mushroom Field" }) do
@@ -43025,17 +42977,9 @@ do
 			return
 		end
 
-		local attemptUntil = os.clock() + 15
-
 		while not localPlayer:FindFirstChild("Honeycomb") and cfg do
 			if not RunService.Heartbeat:Wait() then
 				break
-			end
-
-			-- Only try to walk into a hive for a limited time; after that just
-			-- wait passively so we never fight other scripts for movement.
-			if os.clock() >= attemptUntil then
-				continue
 			end
 
 			if not _G.hive then
@@ -64663,10 +64607,7 @@ local Home = controls.home.AddFolder("Home")
 	local honeyPerHourLabel = Home.AddLabel("Honey per Hour: 0?")
 	local globalInjectionLabel = Home.AddLabel("Global Injections: Connecting...")
 
-	-- CUT: telemetry removed, no requests to the injection counter anymore.
-	globalInjectionLabel.Text = "Global Injections: off"
-
-	if false then
+	-- Register this script launch once, then refresh the public total periodically.
 	threads:Add("Global Injection Counter", function()
 		local counterUrl = "https://quater-atlas-counter.fufsujc.workers.dev"
 		local eventId = HttpService:GenerateGUID(false)
@@ -64709,7 +64650,6 @@ local Home = controls.home.AddFolder("Home")
 			task.wait(60)
 		end
 	end)
-	end
 
 	threads:Add("Stats", function()
 		while task.wait(1) do
@@ -64819,45 +64759,6 @@ if isfile("atlasplanters-" .. localPlayer.Name .. ".json") then
 	end
 end
 
--- =====================================================================
--- CUT: this build only ships the Debug tab and "Fast Tween To Rares".
--- The config has just been merged, so every feature flag is switched off
--- here. The two values the rare tween needs are kept.
--- =====================================================================
-do
-	local keptFastraretween = cfg.detected and cfg.detected.fastraretween
-	local keptRares = cfg.detected and cfg.detected.rares
-
-	for sectionName, section in pairs(cfg) do
-		if type(section) == "table" then
-			for key, value in pairs(section) do
-				if type(value) == "boolean" then
-					section[key] = false
-				end
-			end
-		elseif type(section) == "boolean" then
-			cfg[sectionName] = false
-		end
-	end
-
-	cfg.detected = cfg.detected or {}
-	cfg.detected.fastraretween = keptFastraretween == true
-	cfg.detected.rares = keptRares
-
-	-- No outbound traffic: webhooks and telegram stay silent.
-	cfg.webhook = cfg.webhook or {}
-	cfg.webhook.enabled = false
-	cfg.webhook.graph = false
-	cfg.webhook.dashboard = false
-	cfg.webhook.url = ""
-	cfg.webhook.key = ""
-
-	cfg.telegram = cfg.telegram or {}
-	cfg.telegram.enabled = false
-	cfg.telegram.disconnect = false
-	cfg.telegram.graph = false
-end
-
 local setupAttempts = 0
 
 while not (not (setupAttempts < 5) or not (not pcall(gameApi.SetupSecureCall) or not pcall(gameApi.Setup, gameApi))) do
@@ -64897,15 +64798,10 @@ do
 			end
 
 			_G.loading = nil
-			-- Claiming the hive walks the character and may never finish, so it
-			-- must not block building the menu.
-			task.spawn(function()
-				claimHive()
-
-				if cfg then
-					updateAvailableFields(true)
-				end
-			end)
+			claimHive()
+			if not cfg then
+				return
+			end
 			updateAvailableFields()
 			local patternFolder, faceFolder, Puffshrooms, followFolder, Badges
 
@@ -68066,11 +67962,7 @@ more accurate dodging]],
 					else
 						writefile("atlas-" .. localPlayer.Name .. ".json", config2 .. ".json")
 						task.wait(0.1)
-						if isfile("atlas_main.lua") then
-							loadstring(readfile("atlas_main.lua"))()
-						else
-							ui.Notify("Config", "Reload source missing: save this script as atlas_main.lua in the executor workspace")
-						end
+						loadstring(game:HttpGet("https://raw.githubusercontent.com/huigloti4-blip/Quater-Scripts/refs/heads/main/Quaatlas2.lua"))()
 					end
 				end, 86)
 
@@ -68165,11 +68057,7 @@ more accurate dodging]],
 					writefile("atlas-" .. localPlayer.Name .. ".json", configName .. ".json")
 					ui.Notify("Config", "Loading " .. configName)
 					task.wait(0.1)
-					if isfile("atlas_main.lua") then
-						loadstring(readfile("atlas_main.lua"))()
-					else
-						ui.Notify("Config", "Reload source missing: save this script as atlas_main.lua in the executor workspace")
-					end
+					loadstring(game:HttpGet("https://raw.githubusercontent.com/huigloti4-blip/Quater-Scripts/refs/heads/main/Quaatlas2.lua"))()
 				end
 
 				local function addBuiltinConfigButtons(folder, configNames)
