@@ -42978,39 +42978,12 @@ do
 			return
 		end
 
-		local attemptUntil = os.clock() + 15
-
+		-- Never walk to a hive ourselves: BSST claims it and we must not
+		-- fight other scripts for movement. Just wait until a hive appears
+		-- and then pick up state.hive / state.bees below.
 		while not localPlayer:FindFirstChild("Honeycomb") and cfg do
 			if not RunService.Heartbeat:Wait() then
 				break
-			end
-
-			-- Only try to walk into a hive for a limited time; after that just
-			-- wait passively so we never fight other scripts for movement.
-			if os.clock() >= attemptUntil then
-				continue
-			end
-
-			if not _G.hive then
-				for i = 6, 1, -1 do
-					if not localPlayer:FindFirstChild("Honeycomb") then
-						claimHiveSlot(i)
-						continue
-					end
-					break
-				end
-			else
-				claimHiveSlot(_G.hive)
-
-				if not localPlayer:FindFirstChild("Honeycomb") then
-					for i = 1, 6 do
-						if not localPlayer:FindFirstChild("Honeycomb") then
-							claimHiveSlot(i)
-							continue
-						end
-						break
-					end
-				end
 			end
 		end
 
